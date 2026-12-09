@@ -6,6 +6,6 @@
 // (service_role / secret 키는 절대 넣지 마세요)
 // 두 값을 비워 두면 '로컬 테스트 모드'(같은 브라우저 탭끼리만 연결)로 동작합니다.
 window.SANTA_CONFIG = {
-  SUPABASE_URL: 'https://kxoglamkjhehultkfgng.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4b2dsYW1ramhlaHVsdGtmZ25nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NzM5MjUsImV4cCI6MjExMjM0OTkyNX0.hexEgPXrxRUnowaLhou4pGUUnDQ0x9kokAfhaXl9w28',
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
 };

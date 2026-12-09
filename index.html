@@ -359,7 +359,7 @@ function freshState(config){
 const CFG = window.SANTA_CONFIG || {};
 const ONLINE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = ONLINE ? createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
-let S = null, ROLE = null, MYG = null, lastPing = 0, ROOM = null, TKEY = null, chan = null;
+let S = null, ROLE = null, MYG = null, lastPing = 0, ROOM = null, TKEY = null, chan = null, loadErr = null;
 const seen = new Set();
 const bc = (!ONLINE && 'BroadcastChannel' in window) ? new BroadcastChannel(KEY) : null;
 function send(msg){
@@ -391,8 +391,9 @@ if (!ONLINE) window.addEventListener('storage', e => {
 });
 async function loadState(code){
   if (!ONLINE){ try{ const s = JSON.parse(localStorage.getItem(KEY+'_state')); if (s && s.config && s.config.cells) return s; }catch(e){} return null; }
+  loadErr = null;
   const { data, error } = await sb.from('rooms').select('state').eq('code', code).maybeSingle();
-  if (error){ console.error(error); return null; }
+  if (error){ console.error(error); loadErr = error; return null; }
   return data ? data.state : null;
 }
 function connect(code){
@@ -1168,7 +1169,10 @@ async function bootTeacher(){
   initSeen();
   switchTab('play');
   connect(ROOM);
-  if (ONLINE) saveOnline();
+  if (ONLINE){
+    saveOnline();
+    loadState(ROOM).then(st => { if (!st) setTimeout(() => alert('⚠️ 학생 기기가 이 방을 읽을 수 없어요.\nSupabase SQL Editor에서 최신 schema.sql을 다시 실행해 주세요.\n\n' + (loadErr ? (loadErr.code || '') + ' ' + (loadErr.message || '') : '')), 300); });
+  }
   else { try { localStorage.setItem(KEY+'_state', JSON.stringify(S)); } catch(e){} send({kind:'state', state:S}); }
   setInterval(() => send({kind:'ping'}), 2500);
   if (S.phase==='playing'){
@@ -1460,6 +1464,7 @@ async function bootGroup(code, n){
   S = await loadState(ROOM);
   connect(ROOM);
   if (!S){
+    if (ONLINE && loadErr) return errorScreen('서버에서 방을 읽지 못했어요', `Supabase 권한 설정 문제일 가능성이 커요. 선생님께 알려주세요.<br><span class="hint">${esc(loadErr.code || '')} ${esc(loadErr.message || '')}</span>`);
     if (ONLINE) return errorScreen('방을 찾을 수 없어요', `방 코드 <b>${esc(code)}</b>를 다시 확인해 주세요.`);
     heroScreen(`<div class="kicker">WAITING</div><div class="title3d sm">교사 화면을<br>먼저 열어주세요</div><p class="sub">같은 브라우저에서 교사 화면이 열리면 자동으로 연결돼요.</p>`);
     return;
@@ -1584,7 +1589,7 @@ function bootJoin(){
     <form id="joinForm" class="joinform"><input class="inp codeinp" id="codeInp" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters"><button class="btn huge green">입장</button></form>
     <p class="hint">선생님 화면에 보이는 5자리 코드예요.</p>`);
   $('#codeInp').focus();
-  $('#joinForm').onsubmit = e => { e.preventDefault(); const c = $('#codeInp').value.trim().toUpperCase(); if (c.length >= 4) location.hash = '#room=' + c; };
+  $('#joinForm').onsubmit = e => { e.preventDefault(); const c = $('#codeInp').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); if (c.length >= 4) location.hash = '#room=' + c; };
 }
 function boot(){
   clearTimeout(tmr);
